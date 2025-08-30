@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人格適応論セルフチェックシート</title>
+    <style>
+        /* あなたのCSSそのまま貼り付けてOK */
+        body { font-family: sans-serif; background: #eef; }
+        .container { max-width: 900px; margin: 30px auto; background: white; border-radius: 15px; padding: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.13);}
+        h1 { text-align: center; margin-bottom: 10px;}
+        .info-section { margin-bottom: 20px; }
+        .question { margin-bottom: 15px; }
+        .radio-group { display: flex; gap: 10px; }
+        .button-section { text-align: center; margin: 30px 0;}
+        .results-section { display:none; margin-top: 30px; background: #f8f9fa; border-radius: 10px; padding: 20px;}
+        .results-section.active { display:block;}
+        #result-url { margin-top:20px; font-size:14px; text-align:center;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>人格適応論セルフチェックシート</h1>
+        <p style="text-align:center; margin-bottom:20px;">各質問について、最も当てはまる選択肢を選んでください</p>
+        <div class="info-section">
+            <label>日付: <input type="date" id="date"></label>
+            <label style="margin-left: 20px;">お名前: <input type="text" id="name" placeholder="お名前を入力"></label>
+        </div>
+        <form id="diagnoseForm">
+            <div id="questionsContainer"></div>
+            <div class="button-section">
+                <button type="button" onclick="calculateResults()">結果を表示</button>
+            </div>
+        </form>
+        <div class="results-section" id="results">
+            <h2 style="text-align:center;">診断結果</h2>
+            <div id="score-summary"></div>
+            <div id="result-url"></div>
+        </div>
+    </div>
+    <script>
+        const questions = [
+            { id: 1, text: "無口で大人しい態度でいる", type: "imagine" },
+            { id: 2, text: "目立たないように振る舞う", type: "imagine" },
+            { id: 3, text: "人と一緒のとき、自分の意見はめったに口にしない", type: "imagine" },
+            { id: 4, text: "表に出るよりも、裏方で居る方が落ち着く", type: "imagine" },
+            { id: 5, text: "人と関わらずにやり遂げられる仕事が好き", type: "imagine" },
+            { id: 6, text: "興奮することやドラマチックなことが毎日でも欲しい", type: "action" },
+            { id: 7, text: "予期せぬことが起きたとき、人生が面白いと思える", type: "action" },
+            { id: 8, text: "過程がどうであれ、結果が良いことが大事だ", type: "action" },
+            { id: 9, text: "人から一目置かれたい", type: "action" },
+            { id: 10, text: "お金を稼ぐのはいいことだ", type: "action" },
+            { id: 11, text: "ストレスになると人に細かく口出しし過ぎると思う", type: "belief" },
+            { id: 12, text: "予備のものを買って備えておく", type: "belief" },
+            { id: 13, text: "時間には十分に余裕をもって早めに行動する", type: "belief" },
+            { id: 14, text: "先のことを考えずに行動している人が多いと思う", type: "belief" },
+            { id: 15, text: "意見が違うと自分の考えを通そうとする", type: "belief" },
+            { id: 16, text: "楽しさがないとやる気にならない", type: "reaction" },
+            { id: 17, text: "「やらなければいけない」と思うとやりたくなくなる", type: "reaction" },
+            { id: 18, text: "意味がないとわかっていても、人から指摘されると反発したくなる", type: "reaction" },
+            { id: 19, text: "どのような行動でも、自由にやれることが大切", type: "reaction" },
+            { id: 20, text: "物事は好きか嫌いかどちらか", type: "reaction" },
+            { id: 21, text: "くつろぐ時も時間を決めて、メリハリがある方がゆっくりできる", type: "thinking" },
+            { id: 22, text: "休日もついテキパキ動いている事が多い", type: "thinking" },
+            { id: 23, text: "気が付いたら、これじゃまだ不十分だとやりすぎていることが多い", type: "thinking" },
+            { id: 24, text: "「ちゃんと」「まだまだ」と頻繁に自分に言い聞かせている", type: "thinking" },
+            { id: 25, text: "いつも何かやることを探して何かをしている", type: "thinking" },
+            { id: 26, text: "いつも相手を喜ばせたいと気をつかう", type: "feeling" },
+            { id: 27, text: "人の話しに気持ちが左右されやすい", type: "feeling" },
+            { id: 28, text: "気にかけてもらえないと、好かれていないと思う", type: "feeling" },
+            { id: 29, text: "仕事仲間のみんなが仲良くないとやる気が起きない", type: "feeling" },
+            { id: 30, text: "いつも他人のことを気にして、自分にできることを探す", type: "feeling" }
+        ];
+
+        // 質問を表示
+        function generateQuestions() {
+            const container = document.getElementById('questionsContainer');
+            questions.forEach((question, idx) => {
+                const div = document.createElement('div');
+                div.className = 'question';
+                div.innerHTML = `
+                    <div><b>Q${idx + 1}.</b> ${question.text}</div>
+                    <div class="radio-group">
+                        <label><input type="radio" name="q${question.id}" value="3"> 3: かなり当てはまる</label>
+                        <label><input type="radio" name="q${question.id}" value="2"> 2: 多少当てはまる</label>
+                        <label><input type="radio" name="q${question.id}" value="1"> 1: あまり当てはまらない</label>
+                        <label><input type="radio" name="q${question.id}" value="0"> 0: 当てはまらない</label>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        document.getElementById('date').valueAsDate = new Date();
+        generateQuestions();
+
+        // 結果計算＆表示
+        function calculateResults() {
+            // 各タイプの得点を計算
+            const scores = {
+                imagine: 0,
+                action: 0,
+                belief: 0,
+                reaction: 0,
+                thinking: 0,
+                feeling: 0
+            };
+            let allAnswered = true;
+            questions.forEach(q => {
+                const v = document.querySelector(`input[name="q${q.id}"]:checked`);
+                if (v) scores[q.type] += parseInt(v.value);
+                else allAnswered = false;
+            });
+            if (!allAnswered) {
+                alert('全ての質問に回答してください');
+                return;
+            }
+            displayResults(scores);
+        }
+
+        // 結果表示
+        function displayResults(scores) {
+            const results = document.getElementById('results');
+            results.classList.add('active');
+            let summary = '<table style="width:100%;margin:auto;"><tr>';
+            summary += `<th>想像型</th><th>行動型</th><th>信念型</th><th>反応型</th><th>思考型</th><th>感情型</th></tr>`;
+            summary += '<tr>' +
+                `<td>${scores.imagine}</td>` +
+                `<td>${scores.action}</td>` +
+                `<td>${scores.belief}</td>` +
+                `<td>${scores.reaction}</td>` +
+                `<td>${scores.thinking}</td>` +
+                `<td>${scores.feeling}</td>` +
+                '</tr></table>';
+            document.getElementById('score-summary').innerHTML = summary;
+
+            // 診断結果付きURL生成
+            const baseUrl = location.origin + location.pathname;
+            const resultUrl = `${baseUrl}?imagine=${scores.imagine}&action=${scores.action}&belief=${scores.belief}&reaction=${scores.reaction}&thinking=${scores.thinking}&feeling=${scores.feeling}`;
+            document.getElementById('result-url').innerHTML = `
+                <p>診断結果付きURL（コピーして共有やQR化できます）:</p>
+                <input type="text" value="${resultUrl}" readonly style="width:90%;max-width:500px;">
+            `;
+        }
+
+        // URLパラメータから結果自動表示
+        function showResultsFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            const types = ["imagine","action","belief","reaction","thinking","feeling"];
+            let found = false;
+            let scores = {};
+            types.forEach(type => {
+                const v = Number(params.get(type));
+                if (!isNaN(v)) {
+                    scores[type] = v;
+                    found = true;
+                }
+            });
+            if (found) {
+                displayResults(scores);
+            }
+        }
+        window.onload = showResultsFromURL;
+    </script>
+</body>
+</html>
